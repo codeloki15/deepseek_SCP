@@ -1,7 +1,9 @@
 [project]
 name = "deepseek-scp"
 version = "0.1.0"
-description = "The exchange: one queue and one router between the apps"
+description = "SCP (Systems Communication Protocol): one queue, router and MCP server between your apps, with DeepSeek Harness as an agent on it"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "composio==0.15.0",

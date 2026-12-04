@@ -1,6 +1,6 @@
 # deepseek_SCP: SCP (Systems Communication Protocol) inside DeepSeek Harness
 
-SCP is the exchange, called Comm_Chan in the code. Why it exists: [WHY.md](WHY.md).
+SCP is the exchange. Its files and settings keep its first name (`comm-chan`, `COMM_*`). Why it exists: [WHY.md](WHY.md).
 
 One queue, one router and one MCP server between your apps, with [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 as an agent on it. It works like a cell tower: an app hands a message to the exchange; the exchange keeps it on disk and
@@ -9,10 +9,12 @@ Cursor, ...) sees all of them through two tools, `search` and `execute`.
 
 No apps or connectors come with it: add your own on the page (**Apps & keys** → **Add an app**: its MCP address and key).
 
-Quick start with DeepSeek (Node 20+, [uv](https://docs.astral.sh/uv/), and a DeepSeek or OpenRouter key):
+Quick start with DeepSeek. You need macOS or Linux, Python 3.11+, [uv](https://docs.astral.sh/uv/), Node 20+, and a DeepSeek
+or OpenRouter key. The first run downloads the harness, about 400 MB.
 
+    git clone https://github.com/codeloki15/deepseek_SCP && cd deepseek_SCP
     uv sync
-    echo 'OPENROUTER_API_KEY=sk-or-...' >> .env     # or export DEEPSEEK_API_KEY=...
+    cp .env.example .env                           # then put your DeepSeek or OpenRouter key in it
     dsh/run.sh                                     # DeepSeek's page on http://127.0.0.1:3080, the exchange on :8030
 
 Then send DeepSeek a task: `POST /send {"app":"you","id":"t1","kind":"agent.task","to":"dsh","text":"...","due":300}`.
@@ -203,7 +205,7 @@ Session on dsh's page.
     #   and optionally DSH_MODEL=deepseek/deepseek-v4-pro (default deepseek/deepseek-v4-flash)
     dsh/run.sh                    # dsh's page on http://127.0.0.1:3080; it runs the exchange too; deliveries come in on 3081
 
-- Comm_Chan runs inside dsh: dsh starts the exchange (`dsh/comm-chan-exchange.mjs`, log in `comm.out`) and stops it on
+- SCP runs inside dsh: dsh starts the exchange (`dsh/comm-chan-exchange.mjs`, log in `comm.out`) and stops it on
   exit. An exchange already running at `COMM_URL` is used as it is and left running.
 - To add an app or an MCP server (Hands, Memory, ...) from inside dsh: open **Browser** in the right sidebar,
   go to http://127.0.0.1:8030, then **Apps & keys** → **Add an app** (its MCP address, key and key header). Add the app to
@@ -230,3 +232,22 @@ Open http://127.0.0.1:8030/ to add, edit and remove apps and MCP servers, set th
 mode 600, never shown back), see each app's tools or its connection error, and read the recent calls and messages. The Live card draws each
 message and call as a dot moving through the exchange as it happens, and shows a picked line's id, parent and children.
 A changed address or token reconnects that app on the next look; no restart.
+
+## Security
+
+- Set `COMM_TOKEN` before the exchange is reachable from another machine. While it is unset, any request from this machine
+  is the operator.
+- DeepSeek Harness's agent can read any file on the machine it runs on, `.env` included; its sandbox fences writes only.
+  Run it on a machine or container of its own before it takes tasks from systems you do not control.
+- `dsh` joins with grants `["*"]`: every app's tools. Narrow them on the page (**Apps & keys** → `dsh` → **Edit**).
+- Found a security problem? Please report it privately: the repo's **Security** tab → **Report a vulnerability**.
+
+## Status and contributing
+
+Early and experimental: it pins `@deepseek-ai/dsh@0.2.2-rc.5`, a developer preview. Not done yet: replaying a dead task
+with the tasks that waited on it; OAuth sign-in to MCP servers; stdio MCP servers. Issues and pull requests are welcome;
+run `uv run pytest -q` and `node --test dsh/comm-chan.test.mjs` before sending one.
+
+## License
+
+[MIT](LICENSE)

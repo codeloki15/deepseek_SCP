@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comm_Chan exchange</title>
+<title>SCP exchange</title>
 <style>
   /* DeepSeek Harness look: its palette (ui-theme design-platform.css), soft surfaces, pill buttons, a washed sidebar */
   :root {
@@ -28,7 +28,7 @@
   /* the sections, as DeepSeek's sidebar */
   .tabs { grid-column:1; grid-row:1 / span 20; align-self:start; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:2px;
     padding:24px 12px; background:var(--wash), var(--side); border-right:1px solid var(--line); }
-  .tabs::before { content:"Comm_Chan"; font-weight:700; font-size:17px; letter-spacing:-.01em; color:var(--acc); padding:4px 12px 18px; }
+  .tabs::before { content:"SCP"; font-weight:700; font-size:17px; letter-spacing:-.01em; color:var(--acc); padding:4px 12px 18px; }
   .tabs button { border:0; border-radius:12px; background:none; padding:9px 12px; color:var(--ink); text-align:left; white-space:nowrap; }
   .tabs button:hover { background:var(--hover); }
   .tabs button[aria-selected="true"] { background:var(--acc-soft); color:var(--acc); font-weight:600; }
@@ -83,7 +83,7 @@
 <main>
   <div class="top">
     <div>
-      <h1>Comm_Chan</h1>
+      <h1>SCP <span class="small">Systems Communication Protocol</span></h1>
       <p class="sub">The exchange between your apps: it carries their messages to each other, and lets agents use every app's tools in one place.</p>
     </div>
     <div class="row"><span id="live" class="pill mute">connecting…</span><button onclick="load()">Refresh</button></div>
@@ -190,7 +190,7 @@
   <section id="tab-help" role="tabpanel" hidden>
     <div class="card help">
       <h2>What this is</h2>
-      <p>Comm_Chan sits between your apps (the assistant, Hands, Markets, the CRM…). Two things pass through it:</p>
+      <p>SCP sits between your apps (the assistant, Hands, Markets, the CRM…). Two things pass through it:</p>
       <ol>
         <li><b>Messages</b> from one app to another. Each one is kept on disk and delivered, with retries while its receiver is down.</li>
         <li><b>Tool calls.</b> An agent connects to <code>/mcp</code> and sees only two tools: <code>search</code> finds the tool it needs, <code>execute</code> runs it. Every call is listed under Activity.</li>
