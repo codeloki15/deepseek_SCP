@@ -1,4 +1,6 @@
-# deepseek_SCP: Comm_Chan inside DeepSeek Harness
+# deepseek_SCP: SCP (Systems Communication Protocol) inside DeepSeek Harness
+
+SCP is the exchange, called Comm_Chan in the code. Why it exists: [WHY.md](WHY.md).
 
 One queue, one router and one MCP server between your apps, with [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 as an agent on it. It works like a cell tower: an app hands a message to the exchange; the exchange keeps it on disk and
