@@ -1,0 +1,232 @@
+{
+"sales.find_company": [
+"domain",
+"website"
+],
+"sales.find_contact": [
+"email"
+],
+"sales.get_record": [
+"id",
+"kind"
+],
+"sales.is_suppressed": [
+"value"
+],
+"sales.list_changes": [
+"since"
+],
+"sales.list_deals": [],
+"sales.list_suppressed": [],
+"sales.pipeline_summary": [],
+"sales.upsert_company": [
+"city",
+"external",
+"industry",
+"name",
+"state",
+"website"
+],
+"sales.upsert_contact": [
+"email",
+"email_status",
+"external",
+"first_name",
+"last_name",
+"source",
+"title",
+"website"
+],
+"sales.upsert_deal": [
+"agenda_id",
+"amount",
+"contact_emails",
+"name",
+"stage",
+"website"
+],
+"memory.actions": [
+"limit",
+"status"
+],
+"memory.decisions": [
+"limit"
+],
+"memory.entities": [
+"query"
+],
+"memory.get_item": [
+"item_id"
+],
+"memory.profile": [
+"limit"
+],
+"memory.recall": [
+"include_archived",
+"limit",
+"query"
+],
+"memory.remember": [
+"text"
+],
+"memory.threads": [
+"limit"
+],
+"memory.writing_style": [],
+"crm.get_record": [
+"id",
+"kind"
+],
+"crm.list_changes": [
+"since"
+],
+"crm.list_suppressed": [
+"since"
+],
+"crm.log_activity": [
+"about",
+"at",
+"key",
+"kind",
+"text",
+"url"
+],
+"crm.suppress": [
+"reason",
+"source",
+"value"
+],
+"crm.upsert_company": [
+"name",
+"website"
+],
+"crm.upsert_contact": [
+"email",
+"first_name",
+"last_name",
+"source",
+"website"
+],
+"assistant.answer": [
+"key",
+"request_id",
+"response"
+],
+"assistant.approve_plan_steps": [
+"chat_id",
+"plan_id"
+],
+"assistant.chat": [
+"message",
+"timeout"
+],
+"assistant.company_facts": [
+"name",
+"website"
+],
+"assistant.handoffs": [
+"since",
+"status"
+],
+"assistant.list_artifacts": [
+"chat_id",
+"kind",
+"limit",
+"search"
+],
+"assistant.list_tasks": [
+"active",
+"limit"
+],
+"assistant.next_event": [
+"key",
+"timeout"
+],
+"assistant.read_artifact": [
+"artifact_id",
+"chat_id",
+"limit",
+"offset"
+],
+"assistant.start_run": [
+"agenda_id",
+"chat_id",
+"credit_budget",
+"files",
+"key",
+"lead_target",
+"task"
+],
+"assistant.sweep": [],
+"assistant.task_status": [
+"chat_id",
+"key"
+],
+"decider.decide": [
+"agenda",
+"ask",
+"done_when",
+"facts",
+"session_id"
+],
+"markets.campaign_brief": [
+"competitors",
+"objective",
+"segment",
+"stage"
+],
+"markets.catalog": [
+"kind",
+"limit",
+"offset",
+"q"
+],
+"markets.company_page": [],
+"markets.company_quadrant": [],
+"markets.create_scout": [
+"every_hours",
+"name",
+"query",
+"subject",
+"title",
+"urls",
+"website"
+],
+"markets.feed_filters": [],
+"markets.find": [
+"competitor",
+"limit",
+"query"
+],
+"markets.markets": [],
+"markets.new_entrants": [
+"focus"
+],
+"markets.people": [],
+"markets.read": [
+"address"
+],
+"markets.read_site": [
+"url"
+],
+"markets.run_scout": [
+"scout"
+],
+"markets.scout_runs": [
+"limit",
+"scout"
+],
+"markets.search_and_read": [
+"fields",
+"question"
+],
+"markets.search_events": [
+"category",
+"competitor",
+"limit",
+"offset",
+"query",
+"since",
+"until"
+]
+}

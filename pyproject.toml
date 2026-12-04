@@ -1,0 +1,18 @@
+[project]
+name = "deepseek-scp"
+version = "0.1.0"
+description = "The exchange: one queue and one router between the apps"
+requires-python = ">=3.11"
+dependencies = [
+    "composio==0.15.0",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "python-dotenv>=1.2.4",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+norecursedirs = ["externals", ".venv", "loadtest_out"]  # externals: other projects cloned for reference, with tests of their own

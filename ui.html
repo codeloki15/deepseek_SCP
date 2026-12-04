@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comm_Chan exchange</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#e4e3de; --ok:#1f7a4d; --bad:#b3261e; --acc:#2f5bd3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#1e1e1c; --ink:#ecebe6; --mute:#9a9a93; --line:#33332f; --ok:#5cc28d; --bad:#f08a80; --acc:#8aa8ff; } }
+  [hidden] { display:none !important; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:20px; margin:0 0 2px; } h2 { font-size:15px; margin:0 0 10px; } h3 { font-size:14px; margin:16px 0 6px; }
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .sub { color:var(--mute); margin:0; max-width:640px; }
+  #note { min-height:20px; margin:8px 0 0; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); margin:10px 0 16px; overflow-x:auto; }
+  .tabs button { border:0; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 12px; color:var(--mute); white-space:nowrap; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--acc); font-weight:600; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:16px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .tile b { display:block; font-size:24px; font-weight:600; } .tile span { color:var(--mute); font-size:13px; }
+  .todo { list-style:none; padding:0; margin:0; } .todo li { padding:8px 0; border-bottom:1px solid var(--line); } .todo li:last-child { border-bottom:0; }
+  .todo button { margin-left:6px; padding:3px 10px; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px 14px; }
+  label { display:block; font-size:12px; color:var(--mute); margin-bottom:3px; }
+  input, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
+  select { width:auto; }
+  button { padding:7px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); cursor:pointer; font:inherit; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; } button.danger { color:var(--bad); }
+  fieldset { border:1px solid var(--line); border-radius:8px; padding:10px 12px 12px; margin:0 0 12px; } legend { font-weight:600; font-size:13px; padding:0 4px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .spread { justify-content:space-between; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:500; } .wrap { overflow-x:auto; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); margin:1px 2px 1px 0; }
+  .chip { display:inline-block; padding:0 8px; border-radius:99px; font-size:12px; border:1px solid currentColor; white-space:nowrap; }
+  .chip.waiting, .chip.queued, .chip.retry, .chip.delivering { color:var(--acc); } .chip.delivered, .chip.done, .chip.ok { color:var(--ok); } .chip.failed, .chip.dead, .chip.error { color:var(--bad); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .mute { color:var(--mute); } .small { font-size:12px; color:var(--mute); }
+  details summary { cursor:pointer; } code { font-size:12px; word-break:break-all; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--bg); padding:8px; border-radius:6px; max-height:260px; overflow:auto; margin:6px 0 0; }
+  .legend { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:6px 16px; font-size:13px; color:var(--mute); }
+  .help p, .help li { max-width:780px; }
+  #map { width:100%; height:auto; display:block; }
+  #map text { fill:var(--ink); font-size:13px; text-anchor:middle; } #map text.n { fill:var(--mute); font-size:11px; }
+  #map line { stroke:var(--line); stroke-width:1.5; } #map .node { fill:var(--card); stroke:var(--mute); stroke-width:1.5; }
+  #map .hub { fill:var(--acc); stroke:none; } #map .hubt { fill:#fff; font-weight:600; }
+  .dot.queued, .dot.retry, .dot.waiting { fill:var(--acc); } .dot.delivered, .dot.ok, .dot.done { fill:var(--ok); } .dot.dead, .dot.error, .dot.failed { fill:var(--bad); }
+  .split { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; margin-top:12px; }
+  @media (max-width:760px) { .split { grid-template-columns:1fr; } }
+  #feed tr { cursor:pointer; } #feed tr.sel td { background:var(--bg); } #feed td:last-child code { word-break:normal; }
+  .scroll { max-height:340px; overflow:auto; }
+  #trace { font-size:13px; } #trace .t { padding:3px 0 3px 8px; border-left:2px solid var(--line); margin-left:8px; cursor:pointer; }
+  #trace .me { border-left-color:var(--acc); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Comm_Chan</h1>
+      <p class="sub">The exchange between your apps: it carries their messages to each other, and lets agents use every app's tools in one place.</p>
+    </div>
+    <div class="row"><span id="live" class="pill mute">connecting…</span><button onclick="load()">Refresh</button></div>
+  </div>
+  <p id="note" role="status" aria-live="polite"></p>
+
+  <div class="card row" id="authbox" hidden>
+    <label for="auth" style="margin:0">This exchange is locked. Its token:</label>
+    <input id="auth" type="password" style="max-width:280px" placeholder="COMM_TOKEN">
+    <button onclick="saveAuth()">Use</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="overview">Overview</button>
+    <button role="tab" data-tab="apps">Apps &amp; keys</button>
+    <button role="tab" data-tab="composio">Composio</button>
+    <button role="tab" data-tab="activity">Activity</button>
+    <button role="tab" data-tab="help">How it works</button>
+  </nav>
+
+  <section id="tab-overview" role="tabpanel">
+    <div class="tiles" id="tiles"><div class="tile"><b class="mute">…</b><span>checking the apps</span></div></div>
+    <div class="card">
+      <h2>Needs attention</h2>
+      <ul class="todo" id="attention"><li class="mute">Checking…</li></ul>
+    </div>
+    <div class="card">
+      <div class="row spread"><h2>Live</h2><span class="small" id="rate">each dot is a message or a tool call passing through the exchange</span></div>
+      <svg id="map" viewBox="0 0 900 400" role="img" aria-label="Messages and tool calls moving between the apps through the exchange"><g id="base"></g></svg>
+      <p class="small" style="margin:6px 0 0"><span class="chip queued">blue</span> waiting or queued · <span class="chip done">green</span> delivered, done, or a call that worked · <span class="chip dead">red</span> failed, dead, or a call that failed. Click a line below to see where it came from and what it led to.</p>
+      <div class="split">
+        <div class="wrap scroll"><table><thead><tr><th>When (IST)</th><th>From → To</th><th>What</th><th>Status</th><th>Id</th></tr></thead><tbody id="feed"></tbody></table></div>
+        <div id="trace" class="scroll mute">Pick a line to see its id, what it answers, and what came of it.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-apps" role="tabpanel" hidden>
+    <div class="card">
+      <div class="row spread"><h2>Apps</h2><button class="primary" onclick="addApp()">Add an app</button></div>
+      <div class="wrap"><table>
+        <thead><tr><th>App</th><th>Status</th><th>Tools</th><th>May call</th><th>Receives</th><th></th></tr></thead>
+        <tbody id="apps"><tr><td colspan="6" class="mute">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <div class="card" id="addcard" hidden>
+      <div class="row spread"><h2 id="formtitle">Add an app</h2><button type="button" onclick="closeForm()">Close</button></div>
+      <form id="f" onsubmit="save(event)">
+        <fieldset><legend>The app</legend><div class="grid">
+          <div><label>Name: letters, digits, _ and -</label><input name="name" required placeholder="e.g. sales" pattern="[A-Za-z0-9_\-]+"></div>
+          <div style="grid-column:span 2"><label>What it does, in one line (agents read this to find it)</label><input name="about" maxlength="300" placeholder="e.g. The CRM: companies, people and deals"></div>
+        </div></fieldset>
+        <fieldset><legend>Its tools, if it has an MCP server</legend><div class="grid">
+          <div><label>MCP address</label><input name="mcp_url" placeholder="https://…/mcp"></div>
+          <div><label>Key name (filled from the app's name)</label><input name="mcp_token_env" placeholder="SALES_MCP_TOKEN" pattern="[A-Z][A-Z0-9_]+" title="The name the key is kept under, not the key"></div>
+          <div><label>Key value (optional: saved now, never shown again)</label><input name="mcp_token_value" type="password" autocomplete="off"></div>
+          <div><label>Key header (empty: Authorization Bearer)</label><input name="mcp_header" placeholder="X-API-Key" pattern="[A-Za-z0-9\-]+"></div>
+        </div></fieldset>
+        <fieldset><legend>Messages to it</legend><div class="grid">
+          <div><label>Message types it listens to (comma)</label><input name="kinds" placeholder="task.ended, app.state"></div>
+          <div><label>Its webhook (empty: it reads its inbox)</label><input name="deliver_url" placeholder="http://127.0.0.1:8323/notifications"></div>
+          <div><label>Key name for its webhook</label><input name="token_env" pattern="[A-Z][A-Z0-9_]+" title="The name the key is kept under, not the key" placeholder="HANDS_TOKEN"></div>
+        </div></fieldset>
+        <fieldset><legend>When it calls other apps' tools</legend><div class="grid">
+          <div><label>Tools it may call (comma)</label><input name="grants" placeholder="sales.*, decider.decide"></div>
+          <div><label>Key name it shows when it calls</label><input name="caller_token_env" pattern="[A-Z][A-Z0-9_]+" title="The name the key is kept under, not the key" placeholder="HANDS_CALLER_TOKEN"></div>
+        </div></fieldset>
+        <div class="row"><button class="primary" type="submit">Save</button><button type="button" onclick="closeForm()">Cancel</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Keys</h2>
+      <p class="small" style="margin:-4px 0 8px">Kept in the exchange's .env under these names. A value is never shown again once set.</p>
+      <div class="wrap"><table><thead><tr><th>Name</th><th>State</th><th></th></tr></thead><tbody id="secrets"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-composio" role="tabpanel" hidden>
+    <div class="card" id="composio">
+      <h2>Composio</h2>
+      <p class="small" style="margin:-4px 0 10px">Your own accounts (Gmail, Slack, HubSpot…), each signed in through Composio. Their tools go live for agents as <code>composio.&lt;TOOL&gt;</code>.</p>
+      <ul id="cx-on" class="mute"><li>Loading…</li></ul>
+      <input id="cx-q" placeholder="Search Composio's apps: email, CRM, calendar…" style="max-width:380px" oninput="drawCatalog()" aria-label="Search Composio's apps">
+      <ul id="cx-cat" class="scroll" style="max-height:480px;list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:4px"></ul>
+      <p id="cx-msg" class="mute"></p>
+    </div>
+  </section>
+
+  <section id="tab-activity" role="tabpanel" hidden>
+    <div class="card">
+      <div class="row spread"><h2>Messages</h2>
+        <label class="row" style="margin:0">Show <select id="mfilter" onchange="loadMessages()">
+          <option value="">all</option><option value="problems">failed or dead</option><option value="moving">waiting or queued</option></select></label></div>
+      <div class="wrap"><table><thead><tr><th>When (IST)</th><th>From → To</th><th>Type</th><th>Status</th><th>Tries</th><th>Problem</th></tr></thead><tbody id="messages"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="row spread"><h2>Tool calls</h2><label class="row" style="margin:0"><input type="checkbox" id="onlyerr" style="width:auto" onchange="loadCalls()"> failed only</label></div>
+      <div class="wrap"><table><thead><tr><th>When (IST)</th><th>Agent</th><th>Tool</th><th>ms</th><th>Problem</th></tr></thead><tbody id="calls"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-help" role="tabpanel" hidden>
+    <div class="card help">
+      <h2>What this is</h2>
+      <p>Comm_Chan sits between your apps (the assistant, Hands, Markets, the CRM…). Two things pass through it:</p>
+      <ol>
+        <li><b>Messages</b> from one app to another. Each one is kept on disk and delivered, with retries while its receiver is down.</li>
+        <li><b>Tool calls.</b> An agent connects to <code>/mcp</code> and sees only two tools: <code>search</code> finds the tool it needs, <code>execute</code> runs it. Every call is listed under Activity.</li>
+      </ol>
+      <h3>What a message's status means</h3>
+      <div class="legend" id="legend"></div>
+      <h3>Steps in a plan</h3>
+      <p>A planner sends each step as a message. <code>after</code> makes a step wait for others; <code>due</code> is how many seconds its app has to answer. The app answers <code>done</code> with its result, or <code>failed</code>. The answer goes back to the planner, and the steps waiting on it are released with the result.</p>
+      <pre>POST /send {"app":"planner","kind":"research","id":"r1","to":"assistant","due":600}            → its id, A
+POST /send {"app":"planner","kind":"draft","id":"d1","to":"writer","due":300,"after":["A"]}   → waits for A
+POST /send {"app":"assistant","kind":"done","id":"r1:done","parent":"A","data":{…}}             ← the assistant's answer</pre>
+      <h3>Connect an app</h3>
+      <ul>
+        <li><b>An app with an MCP server:</b> Apps &amp; keys → Add an app, with its MCP address and key. Its tools appear for agents.</li>
+        <li><b>Gmail, Slack, HubSpot and the like:</b> Composio → Sign in.</li>
+        <li><b>An app that only sends or receives messages:</b> Add an app with the message types it listens to and its webhook; with no webhook it reads its inbox.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script>
+let token = ""; try { token = localStorage.getItem("comm_token") || ""; } catch (e) {}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ist = (at) => {  // the record is kept in UTC; the page shows India time
+  const d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(at) ? at : String(at).replace(" ", "T") + "Z");
+  return isNaN(d) ? String(at ?? "") : d.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+};
+const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+let apps = [], gwApps = [], st = { apps: {}, secrets: {} }, lastMsgs = [], lastCalls = [];
+
+const STATUS = { waiting: "held until the steps it depends on are done", queued: "ready; the exchange is delivering it, and retries while the app is down",
+  delivering: "being posted to the app right now", delivered: "the app received it", done: "the app finished it and sent back its result", failed: "the app tried, and said it failed",
+  dead: "the exchange gave up on it; the reason is shown" };
+const chip = (s) => `<span class="chip ${esc(s)}" title="${esc(STATUS[s] || "")}">${esc(s)}</span>`;
+$("legend").innerHTML = Object.entries(STATUS).map(([k, v]) => `<div>${chip(k)} ${esc(v)}</div>`).join("");
+
+const TABS = ["overview", "apps", "composio", "activity", "help"];
+function tab(name) {
+  if (!TABS.includes(name)) name = "overview";
+  for (const t of TABS) $("tab-" + t).hidden = t !== name;
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => tab(b.dataset.tab)));
+addEventListener("hashchange", () => tab(location.hash.slice(1)));
+tab(location.hash.slice(1));
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+                                body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { $("authbox").hidden = false; throw new Error("the exchange wants its token"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || ("HTTP " + r.status));
+  return data;
+}
+function saveAuth() { token = $("auth").value.trim(); try { localStorage.setItem("comm_token", token); } catch (e) {} $("authbox").hidden = true; load(); }
+function say(text, bad) { $("note").innerHTML = text ? `<span class="${bad ? "bad" : "ok"}">${esc(text)}</span>` : ""; }
+
+function human(e) {  // a connection error in plain words; the raw text stays one click away
+  const s = String(e || "");
+  if (/ConnectError|connection attempts failed|Connection refused/i.test(s)) return "nothing answers at its address: is the app running?";
+  if (/HTTP 404/.test(s)) return "its address answers “not found” (404): the app may have moved or been taken down";
+  if (/HTTP 40[13]/.test(s)) return "it refused the key: check its key";
+  if (/timed? ?out|Timeout/i.test(s)) return "it did not answer in time";
+  if (/HTTP 5\d\d/.test(s)) return "it answered with a server error";
+  return firstLine(s);
+}
+function firstLine(t) {  // a traceback's last line says what went wrong
+  const ls = String(t).split("\n").map((l) => l.trim()).filter(Boolean);
+  return (ls[0] && ls[0].startsWith("Traceback") ? ls[ls.length - 1] : ls[0] || "").slice(0, 140);
+}
+const errCell = (t) => !t ? "" : t.length <= 140 && !t.includes("\n") ? `<span class="bad">${esc(t)}</span>`
+  : `<details><summary class="bad">${esc(firstLine(t))}</summary><pre>${esc(t)}</pre></details>`;
+
+async function save(ev) {
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData($("f")));
+  try {
+    if (f.mcp_token_value) {
+      if (!f.mcp_token_env) throw new Error("give the key a name first");
+      await api("PUT", "/secrets/" + encodeURIComponent(f.mcp_token_env), { value: f.mcp_token_value });
+    }
+    await api("POST", "/apps", { name: f.name.trim(), mcp_url: f.mcp_url.trim(), mcp_token_env: f.mcp_token_env.trim(), mcp_header: f.mcp_header.trim(),
+      caller_token_env: f.caller_token_env.trim(), deliver_url: f.deliver_url.trim(), token_env: f.token_env.trim(),
+      grants: list(f.grants), kinds: list(f.kinds), about: f.about.trim() });
+    say(`Saved ${f.name}. Connecting…`);
+    closeForm();
+    await load();
+  } catch (e) { say(e.message, true); }
+}
+$("f").name.addEventListener("input", (e) => {  // each app's MCP key gets its own name unless one is typed
+  const f = $("f"), auto = (v) => v.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_MCP_TOKEN";
+  if (!f.mcp_token_env.dataset.typed) f.mcp_token_env.value = e.target.value ? auto(e.target.value) : "";
+});
+$("f").mcp_token_env.addEventListener("input", (e) => { e.target.dataset.typed = "1"; });
+function closeForm() { $("f").reset(); delete $("f").mcp_token_env.dataset.typed; $("addcard").hidden = true; }
+function openForm(title) {
+  closeForm(); $("formtitle").textContent = title; $("addcard").hidden = false; tab("apps");
+  $("addcard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function addApp() { openForm("Add an app"); $("f").name.focus(); }
+function edit(name) {
+  const a = apps.find((x) => x.name === name); if (!a) return;
+  openForm("Edit " + name);
+  const f = $("f");
+  for (const k of ["name", "about", "mcp_url", "mcp_token_env", "mcp_header", "caller_token_env", "deliver_url", "token_env"]) f[k].value = a[k] || "";
+  f.mcp_token_env.dataset.typed = "1";
+  f.grants.value = a.grants.join(", "); f.kinds.value = a.kinds.join(", ");
+}
+async function remove(name) {
+  if (!confirm(`Remove ${name}? Messages still queued for it are dropped.`)) return;
+  try { const r = await api("DELETE", "/apps/" + encodeURIComponent(name)); say(`Removed ${name}; ${r.dropped} queued message(s) dropped.`); load(); }
+  catch (e) { say(e.message, true); }
+}
+async function setSecret(name) {
+  const v = prompt(`Value for ${name} (kept in the exchange's .env, never shown again)`); if (!v) return;
+  try { await api("PUT", "/secrets/" + encodeURIComponent(name), { value: v }); say(`${name} set.`); load(); } catch (e) { say(e.message, true); }
+}
+
+async function load() {
+  try {
+    apps = await api("GET", "/apps");
+    place(); $("apps").innerHTML = apps.map(appRow).join("");  // drawn now; /status reconnects the apps and can take seconds
+    st = await api("GET", "/status");
+    gwApps = Object.keys(st.apps); place();
+    $("apps").innerHTML = apps.map(appRow).join("") || '<tr><td colspan="6" class="mute">No app has joined yet: use “Add an app”.</td></tr>';
+    $("secrets").innerHTML = Object.entries(st.secrets).map(([n, set]) => {
+      const lock = n === "COMM_TOKEN";
+      return `<tr><td><code>${esc(n)}</code></td><td class="${set ? "ok" : lock ? "mute" : "bad"}">${set ? "set" : lock ? "off: the exchange has no lock. Fine on this laptop; set it before the exchange goes online" : "missing"}</td>
+        <td><button onclick="setSecret('${esc(n)}')">${set ? "Replace" : "Set"}</button></td></tr>`;
+    }).join("");
+    drawSummary();
+    loadCalls(); loadMessages(); loadComposio();
+  } catch (e) { say(e.message, true); }
+}
+function appRow(a) {
+  const s = st.apps[a.name], n = esc(a.name);
+  const state = a.state && a.state.down ? '<span class="bad">● says it is down</span>'
+    : !a.mcp_url ? '<span class="mute">● messages only</span>'
+    : !s ? '<span class="mute">● checking…</span>'
+    : !s.error && !s.tools.length ? '<span class="mute">● connecting…</span>'
+    : s.error ? `<span class="bad">● down</span><div class="small">${esc(human(s.error))}</div><details><summary class="small">details</summary><pre>${esc(s.error)}</pre></details>`
+    : '<span class="ok">● working</span>';
+  const tools = s && !s.error && s.tools.length
+    ? `<details><summary>${s.tools.length} tools</summary>${s.tools.map((t) => `<span class="pill">${esc(t)}</span>`).join("")}</details>` : '<span class="mute">—</span>';
+  const queue = Object.entries(a.queue).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(" · ");
+  return `<tr><td><b>${n}</b>${a.about ? `<div class="small">${esc(a.about)}</div>` : ""}${a.mcp_url ? `<div class="small"><code>${esc(a.mcp_url)}</code></div>` : ""}</td><td>${state}</td><td>${tools}</td>
+    <td>${a.grants.map((g) => `<span class="pill">${esc(g)}</span>`).join("") || '<span class="mute">nothing</span>'}</td>
+    <td>${a.kinds.map((k) => `<span class="pill">${esc(k)}</span>`).join("") || '<span class="mute">nothing</span>'}
+      <div class="small">${a.deliver_url ? "to its webhook" : "reads its inbox"}${queue ? " · " + esc(queue) : ""}</div></td>
+    <td class="row"><button onclick="edit('${n}')">Edit</button><button class="danger" onclick="remove('${n}')">Remove</button></td></tr>`;
+}
+function drawSummary() {  // what works, what is stuck, and what to fix: from what the page has already read
+  const gw = Object.entries(st.apps), up = gw.filter(([, s]) => !s.error && s.tools.length);  // no tools yet: still connecting
+  const q = (k) => apps.reduce((n, a) => n + (a.queue[k] || 0), 0);
+  const badMsgs = lastMsgs.filter((m) => ["dead", "failed"].includes(m.status)), badCalls = lastCalls.filter((c) => c.error);
+  $("tiles").innerHTML = [
+    [`${up.length} of ${gw.length}`, "apps with tools are working", up.length < gw.length ? "bad" : "ok"],
+    [up.reduce((n, [, s]) => n + s.tools.length, 0), "tools agents can use"],
+    [`${q("waiting")} · ${q("queued")}`, "steps waiting · messages queued"],
+    [badMsgs.length + badCalls.length, "problems in the last 50 messages and calls", badMsgs.length + badCalls.length ? "bad" : "ok"],
+  ].map(([v, label, cls]) => `<div class="tile"><b class="${cls || ""}">${esc(v)}</b><span>${esc(label)}</span></div>`).join("");
+  const todo = [
+    ...gw.filter(([, s]) => s.error).map(([n, s]) => `<li><span class="bad">●</span> <b>${esc(n)}</b> is down: ${esc(human(s.error).replace(/[^.?!]$/, "$&."))}
+      ${n === "composio" ? `<button onclick="tab('composio')">Open Composio</button>` : `<button onclick="edit('${esc(n)}')">Fix its address or key</button>`}</li>`),
+    ...Object.entries(st.secrets).filter(([n, set]) => !set && n !== "COMM_TOKEN").map(([n]) =>
+      `<li><span class="bad">●</span> The key <code>${esc(n)}</code> is not set. <button onclick="setSecret('${esc(n)}')">Set it</button></li>`),
+    badMsgs.length ? `<li><span class="bad">●</span> ${badMsgs.length} of the last 50 messages failed or died. <button onclick="showProblems('messages')">See them</button></li>` : "",
+    badCalls.length ? `<li><span class="bad">●</span> ${badCalls.length} of the last 50 tool calls failed. <button onclick="showProblems('calls')">See them</button></li>` : "",
+  ].filter(Boolean);
+  $("attention").innerHTML = todo.join("") || '<li><span class="ok">●</span> Everything is working.</li>';
+}
+function showProblems(which) {
+  if (which === "calls") $("onlyerr").checked = true; else $("mfilter").value = "problems";
+  tab("activity"); loadCalls().catch(() => {}); loadMessages().catch(() => {});
+}
+
+const GTM = ["browser_use", "gmail", "outlook", "hubspot", "salesforce", "pipedrive", "attio", "linkedin", "apollo", "googlecalendar", "calendly", "slack", "googlesheets", "notion"];
+let cat = [], on = new Set();
+function cxSay(t, bad) { $("cx-msg").innerHTML = `<span class="${bad ? "bad" : "ok"}">${esc(t)}</span>`; }
+async function loadComposio() {
+  try {
+    const r = await api("GET", "/composio/apps");
+    on = new Set(r.apps.filter((a) => a.status === "ACTIVE").map((a) => a.app));
+    $("cx-on").innerHTML = r.apps.map((a) => `<li class="row"><code>${esc(a.app.toLowerCase())}</code> <span class="${a.status === "ACTIVE" ? "ok" : "bad"}">${esc(a.status.toLowerCase())}</span>
+      <button class="danger" onclick="cxOut('${esc(a.app)}')">Sign out</button></li>`).join("") || "<li>No app signed in yet.</li>";
+    $("cx-on").innerHTML += `<li>${r.tools.length} tools live${r.tools.length ? `: <details style="display:inline"><summary>show</summary>${r.tools.map((t) => `<span class="pill">${esc(t)}</span>`).join("")}</details>` : ""}</li>`;
+    if (!cat.length) cat = (await api("GET", "/composio/catalog")).apps;
+    drawCatalog();
+  } catch (e) { $("cx-on").innerHTML = `<li class="bad">${esc(e.message)}</li>`; }
+}
+function drawCatalog() {
+  const w = $("cx-q").value.trim().toLowerCase();
+  const shown = (w ? cat.filter((x) => `${x.name} ${x.slug} ${x.category} ${x.about}`.toLowerCase().includes(w))
+    : [...GTM.map((g) => cat.find((x) => x.slug === g)).filter(Boolean), ...cat.filter((x) => !GTM.includes(x.slug))]).slice(0, 60);
+  $("cx-cat").innerHTML = shown.map((x) => `<li class="row" style="align-items:flex-start;flex-wrap:nowrap;padding:4px 6px">
+    <img src="${esc(x.logo)}" alt="" width="20" height="20" loading="lazy" style="border-radius:4px;flex:none">
+    <span style="flex:1;min-width:0">${esc(x.name)}${GTM.includes(x.slug) ? ' <span class="mute">· for GTM</span>' : ""}
+      <span class="mute" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.about)}">${x.category ? esc(x.category) + " · " : ""}${x.tools} tools · ${esc(x.about)}</span></span>
+    ${on.has(x.slug.toUpperCase()) ? '<span class="ok">signed in</span>'
+      : x.ready ? `<button onclick="cxIn('${esc(x.slug)}')">Sign in</button>`
+      : x.key ? `<button onclick="cxKey('${esc(x.slug)}', '${esc(x.name)}')">Add key</button>`
+      : '<span class="mute" title="Set up its auth config in Composio first">set up in Composio</span>'}</li>`).join("")
+    || `<li class="mute">${cat.length ? "No app matches." : "Reading Composio's apps…"}</li>`;
+}
+async function cxIn(slug) {
+  try { location.href = (await api("POST", "/composio/apps", { app: slug })).redirect; }  // comes back to /composio/callback, then here
+  catch (e) { cxSay(e.message, true); }
+}
+async function cxKey(slug, name) {
+  const key = prompt(`${name} API key (goes to Composio, not kept here)`);
+  if (!key) return;
+  try { const r = await api("POST", "/composio/apps/key", { app: slug, key }); cxSay(`${name}: signed in, ${r.tools} tools live`); loadComposio(); }
+  catch (e) { cxSay(e.message, true); }
+}
+async function cxOut(app) {
+  if (!confirm(`Sign ${app.toLowerCase()} out of Composio?`)) return;
+  try { await api("DELETE", "/composio/apps/" + encodeURIComponent(app)); loadComposio(); } catch (e) { cxSay(e.message, true); }
+}
+
+const FILTERS = { problems: ["dead", "failed"], moving: ["waiting", "queued"] };
+async function loadMessages() {
+  lastMsgs = await api("GET", "/messages?limit=50");
+  const f = $("mfilter").value;
+  const rows = f ? (await Promise.all(FILTERS[f].map((s) => api("GET", "/messages?limit=50&status=" + s)))).flat().sort((a, b) => b.seq - a.seq).slice(0, 50) : lastMsgs;
+  $("messages").innerHTML = rows.map((r) => `<tr><td>${esc(ist(r.at))}</td><td>${esc(r.src)} → ${esc(r.dst)}</td><td><code>${esc(r.kind)}</code></td>
+    <td>${chip(r.status)}</td><td>${r.tries}</td><td>${errCell(r.last_error)}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="mute">${f ? "None." : "No messages yet."}</td></tr>`;
+  drawSummary();
+}
+async function loadCalls() {
+  lastCalls = await api("GET", "/calls?limit=50");
+  const rows = $("onlyerr").checked ? await api("GET", "/calls?limit=50&errors=true") : lastCalls;
+  $("calls").innerHTML = rows.map((r) => `<tr><td>${esc(ist(r.at))}</td><td>${esc(r.caller)}</td><td><code>${esc(r.app)}.${esc(r.tool)}</code></td><td>${r.ms}</td><td>${errCell(r.error)}</td></tr>`).join("")
+    || `<tr><td colspan="5" class="mute">${$("onlyerr").checked ? "No failed calls." : "No calls yet."}</td></tr>`;
+  drawSummary();
+}
+
+// Live: every message and call as it happens (/events), drawn as a dot moving through the exchange, and kept by id for the tree.
+const items = new Map(), HUB = { x: 450, y: 200 }, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let pos = {}, picked = "", later = 0, flying = 0;
+const short = (id) => (id || "").slice(0, 8);
+const tally = { src: {}, dst: {} }, arrived = [];  // sent and got per app, since the page opened; when each new one came in
+const put = (e) => {  // kept by id, the newest 3,000: under load the page keeps up, and the totals stay whole
+  const was = items.get(e.uid);
+  if (!was) { tally.src[e.src] = (tally.src[e.src] || 0) + 1; tally.dst[e.dst] = (tally.dst[e.dst] || 0) + 1; }
+  items.set(e.uid, { ...(was || {}), ...e });
+  if (items.size > 3000) items.delete(items.keys().next().value);
+};
+function place() {
+  const names = [...new Set([...apps.map((a) => a.name), ...gwApps])].sort();  // joined apps and the gateway's own (composio)
+  pos = { exchange: HUB };
+  names.forEach((n, i) => { const a = 2 * Math.PI * i / names.length - Math.PI / 2; pos[n] = { x: HUB.x + 350 * Math.cos(a), y: HUB.y + 150 * Math.sin(a) }; });
+  const count = (n, k) => tally[k][n] || 0;
+  $("base").innerHTML = names.map((n) => `<line x1="${pos[n].x}" y1="${pos[n].y}" x2="${HUB.x}" y2="${HUB.y}"/>`).join("")
+    + `<circle class="hub" cx="${HUB.x}" cy="${HUB.y}" r="34"/><text class="hubt" x="${HUB.x}" y="${HUB.y + 4}">exchange</text>`
+    + names.map((n) => `<circle class="node" cx="${pos[n].x}" cy="${pos[n].y}" r="9"/><text x="${pos[n].x}" y="${pos[n].y - 16}">${esc(n)}</text>
+        <text class="n" x="${pos[n].x}" y="${pos[n].y + 26}">sent ${count(n, "src")} · got ${count(n, "dst")}</text>`).join("");
+}
+function fly(from, to, cls) {
+  if (still || flying >= 120 || !pos[from] || !pos[to] || from === to) return;  // past 120 at once, one more dot says nothing new
+  flying++;
+  const d = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  d.setAttribute("r", 6); d.setAttribute("class", "dot " + cls); $("map").appendChild(d);
+  const at = (p) => ({ transform: `translate(${p.x}px, ${p.y}px)` });
+  d.animate([at(pos[from]), at(pos[to])], { duration: 700, easing: "ease-in-out" }).onfinish = () => { d.remove(); flying--; };
+}
+function show(e) {  // a message stops at the exchange until it is delivered; a call goes straight through
+  if (e.type === "call") { fly(e.src, "exchange", e.status); setTimeout(() => fly("exchange", e.dst, e.status), 700); }
+  else if (["queued", "waiting"].includes(e.status)) fly(e.src, "exchange", e.status);
+  else if (["done", "failed"].includes(e.status)) fly(e.dst, "exchange", e.status);  // the receiver reports back
+  else fly("exchange", e.dst, e.status);
+}
+function feed() {
+  const rows = [...items.values()].sort((a, b) => (b.n || 0) - (a.n || 0) || String(b.at).localeCompare(String(a.at))).slice(0, 80);
+  $("feed").innerHTML = rows.map((i) => `<tr class="${i.uid === picked ? "sel" : ""}" onclick="pick('${esc(i.uid)}')"><td>${esc(ist(i.at))}</td>
+    <td>${esc(i.src)} → ${esc(i.dst)}</td><td><code>${esc(i.kind)}</code></td><td title="${esc(i.error)}">${chip(i.status)}</td>
+    <td><code>${short(i.uid)}</code></td></tr>`).join("") || '<tr><td colspan="5" class="mute">Nothing has passed yet.</td></tr>';
+}
+function pick(uid) { picked = uid; feed(); trace(); }
+function trace() {
+  const me = items.get(picked); if (!me) return;
+  let root = me; const seen = new Set([me.uid]);
+  while (root.parent && items.has(root.parent) && !seen.has(root.parent)) { root = items.get(root.parent); seen.add(root.uid); }
+  const kids = (id) => [...items.values()].filter((i) => i.parent === id);
+  const line = (i, depth) => `<div class="t ${i.uid === picked ? "me" : ""}" style="margin-left:${8 + depth * 16}px" onclick="pick('${esc(i.uid)}')">
+      ${esc(i.src)} → ${esc(i.dst)} <code>${esc(i.kind)}</code> ${chip(i.status)} <code>${short(i.uid)}</code></div>`
+    + (depth < 12 ? kids(i.uid).map((k) => line(k, depth + 1)).join("") : "");
+  $("trace").classList.remove("mute");
+  $("trace").innerHTML = `<div><b>Id</b> <code>${esc(me.uid)}</code></div>
+    <div><b>Answers</b> ${me.parent ? `<code>${esc(me.parent)}</code>${items.has(me.parent) ? "" : ' <span class="mute">(not in the lines loaded)</span>'}` : '<span class="mute">nothing: it started here</span>'}</div>
+    <div><b>Led to</b> ${kids(me.uid).map((k) => `<code>${short(k.uid)}</code>`).join(" ") || '<span class="mute">nothing yet</span>'}</div>
+    ${me.error ? `<div class="bad">${esc(firstLine(me.error))}</div>` : ""}<div style="margin-top:8px">${line(root, 0)}</div>`;
+}
+function redraw() {  // at most every 300 ms: a steady stream must not keep pushing it back
+  if (later) return;
+  later = setTimeout(() => {
+    later = 0;
+    const now = Date.now();
+    while (arrived.length && arrived[0] < now - 3000) arrived.shift();
+    $("rate").textContent = (arrived.length ? `${Math.round(arrived.length / 3)} messages and calls a second now · ` : "")
+      + "each dot is a message or a tool call passing through the exchange";
+    place(); feed(); trace(); loadCalls().catch(() => {}); loadMessages().catch(() => {});
+  }, 300);
+}
+async function live() {
+  const [ms, cs] = await Promise.all([api("GET", "/messages?limit=200"), api("GET", "/calls?limit=200")]);
+  ms.forEach((m) => put({ type: "msg", uid: m.uid, parent: m.parent, src: m.src, dst: m.dst, kind: m.kind, status: m.status, error: m.last_error, at: m.at }));
+  cs.forEach((c) => put({ type: "call", uid: c.uid, parent: c.parent, src: c.caller, dst: c.app, kind: c.tool, status: c.error ? "error" : "ok", error: c.error, at: c.at.replace(" ", "T") }));
+  place(); feed();
+  const es = new EventSource("/events" + (token ? "?token=" + encodeURIComponent(token) : ""));
+  es.onopen = () => { $("live").textContent = "● live"; $("live").className = "pill ok"; };
+  es.onerror = () => { $("live").textContent = "reconnecting…"; $("live").className = "pill bad"; };
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.type === "call" || e.status === "queued" || e.status === "waiting") arrived.push(Date.now());  // one a message or call, as it comes in
+    put(e); show(e); redraw();
+  };
+}
+load().then(live).catch(() => {}); setInterval(() => { loadCalls().catch(() => {}); loadMessages().catch(() => {}); }, 60000);
+setInterval(() => { if (arrived.length) redraw(); }, 1000);  // the rate falls back to nothing once the stream stops
+</script>
+</body>
+</html>

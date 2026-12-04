@@ -1,0 +1,60 @@
+# Comm_Chan in DeepSeek Harness, over dsh's own web profile: dsh/run.sh starts it (see README: DeepSeek Harness).
+# The agent reaches every app through the exchange's MCP server, and each message the exchange delivers to the app "dsh"
+# starts a Session. Deliveries come in on their own listener (127.0.0.1:3081), never on the UI's port.
+
+- id: ui-sidebar-browser # the Browser side panel: open the exchange's page (COMM_URL) in it to add apps and their MCP servers
+  disabled: false
+
+- insert:
+    - id: comm-chan-exchange # starts the exchange with dsh (unless one already answers at COMM_URL) and joins the app "dsh"
+      name: './comm-chan-exchange.mjs'
+      config:
+        url: !!js "process.env.COMM_URL ?? 'http://127.0.0.1:8030'"
+        dir: !!js process.env.COMM_DIR
+        envFile: !!js process.env.COMM_ENV
+        join:
+          name: dsh
+          kinds: [agent.task]
+          about: 'DeepSeek Harness: an agent that does a task (kind agent.task) and answers done or failed'
+          deliver_url: !!js "`http://127.0.0.1:${process.env.DSH_COMM_PORT ?? 3081}/comm`"
+          token_env: DSH_DELIVERY_TOKEN
+          caller_token_env: DSH_CALLER_TOKEN
+          grants: ['*']
+
+    - id: comm-chan-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      inject:
+        - credentials # resolves ${credential:...} below, and keeps the token out of its error text
+      config:
+        serverName: comm
+        transport: streamable-http
+        url: !!js "`${process.env.COMM_URL ?? 'http://127.0.0.1:8030'}/mcp`"
+        expandTemplates: true
+        headers:
+          Authorization: 'Bearer ${credential:DSH_CALLER_TOKEN}'
+        toolCallTimeoutMs: 130000 # execute may run 120 s; read_messages waits up to 30 s
+
+    - id: webhook-runtime
+      name: '@deepseek-ai/dsh-webhook'
+
+    - id: comm-chan-ingress
+      name: cordis:group
+      group: true
+      isolate:
+        webServer: true
+      config:
+        - id: comm-chan-server
+          name: '@deepseek-ai/dsh-host-webserver'
+          config:
+            host: '127.0.0.1'
+            port: !!js Number(process.env.DSH_COMM_PORT ?? 3081)
+
+        - id: comm-chan
+          name: './comm-chan.mjs'
+          config:
+            path: /comm
+            tokenEnv: DSH_DELIVERY_TOKEN
+            server: comm
+            workspacePath: !!js process.env.DSH_COMM_WORKSPACE
+            agentPreset: standard
+            permissionPreset: workspace-write

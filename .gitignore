@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.db
+.pytest_cache/
+.evidence_first/
+.env
+*.log
+*.db-wal
+*.db-shm
+loadtest_out/
+externals/
